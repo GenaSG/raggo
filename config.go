@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	ignore "github.com/sabhiram/go-gitignore"
 	"gopkg.in/yaml.v3"
@@ -26,11 +27,33 @@ const (
 	defaultSize       = 800
 	defaultOverlap    = 100
 	defaultASTSize    = 1200 // characters; code averages about 2 characters per token
+
+	defaultServerURL = "http://localhost:11434"
+	defaultChatModel = "gemma3:latest"
+	defaultTopK      = 5
+	defaultMode      = ModeHybrid
+
+	ModeVector = "vector"
+	ModeHybrid = "hybrid"
 )
 
 type EmbeddingConfig struct {
 	Model     string `yaml:"model" json:"model"`
 	MaxTokens int    `yaml:"max_tokens" json:"max_tokens"`
+}
+
+// ServerConfig locates the Ollama API used for both embedding and chat.
+type ServerConfig struct {
+	URL string `yaml:"url"`
+}
+
+type ChatConfig struct {
+	Model string `yaml:"model"`
+}
+
+type RetrievalConfig struct {
+	TopK int    `yaml:"top_k"`
+	Mode string `yaml:"mode"` // "vector" or "hybrid" (vector + BM25 keyword search)
 }
 
 // ChunkRule selects a chunking strategy for the files matching Match.
@@ -46,10 +69,16 @@ type ChunkRule struct {
 }
 
 // Config is the per-directory ingestion config (<root>/.raggoconfig.yaml).
-// The resolved config is stored in the index so later runs can detect drift.
+// The resolved config is stored in the index so later runs can detect drift;
+// only the fields that shape the index (embedding, chunking) are stored.
+// Server, Chat and Retrieval are runtime options and are not (json:"-").
 type Config struct {
 	Embedding EmbeddingConfig `yaml:"embedding" json:"embedding"`
 	Chunking  []ChunkRule     `yaml:"chunking" json:"chunking"`
+
+	Server    ServerConfig    `yaml:"server" json:"-"`
+	Chat      ChatConfig      `yaml:"chat" json:"-"`
+	Retrieval RetrievalConfig `yaml:"retrieval" json:"-"`
 }
 
 // defaultRule applies to files that match no rule.
@@ -80,6 +109,18 @@ func LoadConfig(root string) (cfg Config, found bool, err error) {
 	if cfg.Embedding.MaxTokens == 0 {
 		cfg.Embedding.MaxTokens = defaultMaxTokens
 	}
+	if cfg.Server.URL == "" {
+		cfg.Server.URL = defaultServerURL
+	}
+	if cfg.Chat.Model == "" {
+		cfg.Chat.Model = defaultChatModel
+	}
+	if cfg.Retrieval.TopK == 0 {
+		cfg.Retrieval.TopK = defaultTopK
+	}
+	if cfg.Retrieval.Mode == "" {
+		cfg.Retrieval.Mode = defaultMode
+	}
 	if err := cfg.prepare(); err != nil {
 		return cfg, found, fmt.Errorf("%s: %w", path, err)
 	}
@@ -91,6 +132,13 @@ func (c *Config) prepare() error {
 	if c.Embedding.MaxTokens < 0 {
 		return errors.New("embedding.max_tokens must be positive")
 	}
+	if c.Retrieval.TopK < 0 {
+		return errors.New("retrieval.top_k must be positive")
+	}
+	if c.Retrieval.Mode != ModeVector && c.Retrieval.Mode != ModeHybrid {
+		return fmt.Errorf("retrieval.mode must be %q or %q, got %q", ModeVector, ModeHybrid, c.Retrieval.Mode)
+	}
+	c.Server.URL = strings.TrimRight(c.Server.URL, "/")
 	for i := range c.Chunking {
 		r := &c.Chunking[i]
 		switch r.Strategy {

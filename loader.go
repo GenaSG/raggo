@@ -58,6 +58,9 @@ func LoadChunks(root string, cfg *Config, onFile func(done int)) ([]Chunk, LoadS
 			return nil
 		}
 		rel = filepath.ToSlash(rel)
+		if rel == evalFileName {
+			return nil // its questions would match themselves
+		}
 		if matcher != nil {
 			// The trailing slash lets "dir/" patterns match directories.
 			match := rel

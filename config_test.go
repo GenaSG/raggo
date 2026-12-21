@@ -74,6 +74,32 @@ func TestLoadConfigRejectsBadInput(t *testing.T) {
 	}
 }
 
+func TestLoadConfigRuntimeOptions(t *testing.T) {
+	cfg, _, _ := LoadConfig(t.TempDir())
+	if cfg.Server.URL != defaultServerURL || cfg.Chat.Model != defaultChatModel || cfg.Retrieval.TopK != defaultTopK {
+		t.Errorf("defaults: %+v %+v %+v", cfg.Server, cfg.Chat, cfg.Retrieval)
+	}
+
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, configFileName), []byte("server:\n  url: http://box:9999/\nchat:\n  model: llama3\nretrieval:\n  top_k: 9\n"))
+	got, _, err := LoadConfig(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Server.URL != "http://box:9999" || got.Chat.Model != "llama3" || got.Retrieval.TopK != 9 {
+		t.Errorf("overrides: %+v %+v %+v", got.Server, got.Chat, got.Retrieval)
+	}
+	// Runtime options must not count as drift from the index.
+	if !got.Equal(cfg) {
+		t.Error("runtime options changed Equal")
+	}
+
+	writeFile(t, filepath.Join(root, configFileName), []byte("retrieval:\n  top_k: -1\n"))
+	if _, _, err := LoadConfig(root); err == nil {
+		t.Error("negative top_k accepted")
+	}
+}
+
 func TestConfigEqual(t *testing.T) {
 	a, _, _ := LoadConfig(t.TempDir())
 	b, _, _ := LoadConfig(t.TempDir())

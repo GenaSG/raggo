@@ -9,19 +9,6 @@ import (
 	"strings"
 )
 
-const (
-	ollamaURL = "http://localhost:11434"
-	chatModel = "gemma3:latest"
-	topK      = 5
-)
-
-const usage = `raggo - RAG over source code
-
-Usage:
-  raggo ingest <dir>             index source files under <dir>
-  raggo ask <dir> "<question>"   answer a question using the index found at or above <dir>
-`
-
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
@@ -35,6 +22,18 @@ func run(args []string) error {
 		return nil
 	}
 	switch args[0] {
+	case "help", "-h", "--help":
+		fmt.Print(helpText)
+		return nil
+	case "eval":
+		if len(args) < 2 || len(args) > 3 {
+			return fmt.Errorf("eval needs a directory and optionally an eval file")
+		}
+		evalPath := ""
+		if len(args) == 3 {
+			evalPath = args[2]
+		}
+		return evalCommand(args[1], evalPath)
 	case "ingest":
 		if len(args) != 2 {
 			return fmt.Errorf("ingest needs exactly one directory")
@@ -99,7 +98,7 @@ func ingest(dir string) error {
 		}
 	}
 
-	client := NewOllamaClient(ollamaURL, cfg.Embedding.Model)
+	client := NewOllamaClient(cfg.Server.URL, cfg.Embedding.Model)
 	client.MaxTokens = cfg.Embedding.MaxTokens
 	finish = sp.Start(fmt.Sprintf("Embedding %d chunks", len(chunks)))
 	chunks, vecs, splits, err := EmbedChunks(context.Background(), client, chunks, 16)
@@ -147,6 +146,11 @@ func ask(dir, question string) error {
 	if err != nil {
 		return err
 	}
+	root := filepath.Dir(filepath.Dir(indexPath))
+	cur, _, err := LoadConfig(root)
+	if err != nil {
+		return err
+	}
 	sp := NewSpinner(os.Stderr)
 	defer sp.Stop()
 	title := "Loading index"
@@ -159,15 +163,12 @@ func ask(dir, question string) error {
 	if err != nil {
 		return err
 	}
-	root := filepath.Dir(filepath.Dir(indexPath))
-	if cur, _, err := LoadConfig(root); err != nil {
-		fmt.Fprintln(os.Stderr, "warning: cannot compare config with index:", err)
-	} else if !cur.Equal(store.Config) {
+	if !cur.Equal(store.Config) {
 		fmt.Fprintf(os.Stderr, "warning: %s in %s differs from the one used to build the index; re-run ingest\n", configFileName, root)
 	}
 
 	// Queries must use the same model as the index; a long question is truncated rather than rejected.
-	client := NewOllamaClient(ollamaURL, store.Config.Embedding.Model)
+	client := NewOllamaClient(cur.Server.URL, store.Config.Embedding.Model)
 	client.MaxTokens = store.Config.Embedding.MaxTokens
 	client.Truncate = true
 	finish = sp.Start("Embedding question")
@@ -176,14 +177,19 @@ func ask(dir, question string) error {
 	if err != nil {
 		return err
 	}
-	hits := store.Search(qv[0], topK)
+	var hits []Result
+	if cur.Retrieval.Mode == ModeHybrid {
+		hits = NewSearcher(store).Hybrid(question, qv[0], cur.Retrieval.TopK)
+	} else {
+		hits = store.Search(qv[0], cur.Retrieval.TopK)
+	}
 	fmt.Println("Sources:")
 	for _, h := range hits {
 		fmt.Printf("  %s:%d-%d (%.3f)\n", h.Chunk.File, h.Chunk.StartLine, h.Chunk.EndLine, h.Score)
 	}
 	fmt.Println()
-	sp.Start("Waiting for " + chatModel)
-	if err := client.Chat(ctx, chatModel, BuildPrompt(question, hits), &stopOnWrite{w: os.Stdout, sp: sp}); err != nil {
+	sp.Start("Waiting for " + cur.Chat.Model)
+	if err := client.Chat(ctx, cur.Chat.Model, BuildPrompt(question, hits), &stopOnWrite{w: os.Stdout, sp: sp}); err != nil {
 		return err
 	}
 	fmt.Println()

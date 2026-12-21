@@ -30,13 +30,24 @@
 - [ ] Resume after failure instead of losing all work.
 
 ## Retrieval and answering
+- [x] `raggo eval <dir> [file]`: runs questions from `.raggoeval.yaml` against the index (embeddings only) and reports rank per question, hit@1/3/5/10 and MRR. Expectations match by file and optional chunk substring. The eval file is never ingested.
+- [ ] Eval follow-ups: save results to compare runs, a `--k` flag, eval sets for cJSON and a Go project, then try one change at a time (ignore tests/docs, symbol headers, hybrid search, topK, embedding models).
 - [ ] Retrieval quality seen on cJSON (22k lines of C): README and test files often outrank the implementation in `cJSON.c`. Try: ignoring tests in `.raggoignore`, a larger `topK`, hybrid keyword search, symbol headers, and a stronger chat model than `gemma3`.
 - [ ] Hybrid search: keyword/BM25 alongside vector similarity.
 - [ ] Set `num_ctx` in the chat request so the prompt is not silently truncated.
-- [ ] Make `topK`, the chat model and the Ollama URL configurable (config file and/or flags).
+- [x] `topK`, the chat model and the server URL are configurable in `.raggoconfig.yaml` (`retrieval.top_k`, `chat.model`, `server.url`). They are runtime options: not stored in the index, no drift warning. Possible later: env var / flag overrides.
+- [ ] Support OpenAI-compatible servers (llama.cpp `llama-server`, LM Studio, vLLM): second `Embedder`/chat client using `/v1/embeddings` and `/v1/chat/completions`, selected by a `server.provider` key. Note: no `truncate`/`num_ctx` control there, so oversized chunks need a different guard.
+
+## Structure and overview (later, after eval and retrieval work)
+- [ ] Symbol and call index built with tree-sitter alongside the vector index: function definitions (name, file, lines), calls between them. Name-based resolution; known blind spots: function pointers, macros, overloads, same-named functions.
+  - [ ] Queries: `leaf_functions`, `callers_of`, `callees_of`; expose as CLI commands and MCP tools.
+  - [ ] Reuse symbol names as chunk headers (`file | symbol`) to improve retrieval.
+- [ ] Overview ("10k ft") view: per-file and per-module summaries (symbols, dependencies, optional LLM-written one-liners) indexed as their own chunks, so broad questions retrieve summaries and detailed ones retrieve code.
+- [ ] Evaluate whether this belongs in raggo or in a sibling tool sharing the tree-sitter layer.
 
 ## CLI
-- [ ] `help` subcommand (and `raggo help <command>`) that documents:
+- [x] `raggo help`: short text covering how it works, `.raggoignore`, `.raggoconfig.yaml` with defaults, and build notes (in `help.go`).
+- [ ] Expand `help` later (and `raggo help <command>`):
   - [ ] All subcommands, arguments and examples.
   - [ ] `.raggoconfig.yaml` format: `embedding` (`model`, `max_tokens`), `chunking` rules (`strategy`, `size`, `overlap`, `match`), defaults, first-match-wins, strict validation.
   - [ ] `.raggoignore` format (gitignore syntax) and the always-skipped `.git` and `.raggo`.
