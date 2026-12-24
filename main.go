@@ -177,12 +177,16 @@ func ask(dir, question string) error {
 	if err != nil {
 		return err
 	}
+	fmt.Println()
 	var hits []Result
 	if cur.Retrieval.Mode == ModeHybrid {
+		fmt.Println("Using hybrid retrieval")
 		hits = NewSearcher(store).Hybrid(question, qv[0], cur.Retrieval.TopK)
 	} else {
+		fmt.Println("Using vector retrieval")
 		hits = store.Search(qv[0], cur.Retrieval.TopK)
 	}
+	fmt.Println()
 	fmt.Println("Sources:")
 	for _, h := range hits {
 		fmt.Printf("  %s:%d-%d (%.3f)\n", h.Chunk.File, h.Chunk.StartLine, h.Chunk.EndLine, h.Score)

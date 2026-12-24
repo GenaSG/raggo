@@ -11,7 +11,7 @@ const (
 	bm25K1 = 1.2
 	bm25B  = 0.75
 	// rrfK damps the influence of top ranks when fusing rankings (Reciprocal Rank Fusion).
-	rrfK = 20
+	rrfK = 60
 )
 
 var stopWords = map[string]bool{}
