@@ -193,7 +193,8 @@ func ask(dir, question string) error {
 	}
 	fmt.Println()
 	sp.Start("Waiting for " + cur.Chat.Model)
-	if err := client.Chat(ctx, cur.Chat.Model, BuildPrompt(question, hits), &stopOnWrite{w: os.Stdout, sp: sp}); err != nil {
+
+	if err := client.Chat(ctx, cur.Chat.Model, BuildPrompt(question, cur.Chat.SystemPrompt, hits), &stopOnWrite{w: os.Stdout, sp: sp}); err != nil {
 		return err
 	}
 	fmt.Println()

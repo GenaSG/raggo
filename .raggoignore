@@ -1,0 +1,6 @@
+*.mod
+*.sum
+*.txt
+*.yaml
+*raggoignore
+TODO.md

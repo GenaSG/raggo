@@ -33,6 +33,11 @@ const (
 	defaultTopK      = 5
 	defaultMode      = ModeHybrid
 
+	defaultSystemPrompt = `Answer using the provided context as your source of information.
+	Treat the context as source material for reasoning, analysis, and generating new content when requested, not merely as a collection of facts to retrieve.
+	Cite relevant snippets like [1], including file paths where available. Distinguish between information explicitly present in the context and your own inferences.
+	If the context is insufficient, explain the limitations rather than inventing information.`
+
 	ModeVector = "vector"
 	ModeHybrid = "hybrid"
 )
@@ -48,7 +53,8 @@ type ServerConfig struct {
 }
 
 type ChatConfig struct {
-	Model string `yaml:"model"`
+	Model        string `yaml:"model"`
+	SystemPrompt string `yaml:"system_prompt"`
 }
 
 type RetrievalConfig struct {
@@ -114,6 +120,9 @@ func LoadConfig(root string) (cfg Config, found bool, err error) {
 	}
 	if cfg.Chat.Model == "" {
 		cfg.Chat.Model = defaultChatModel
+	}
+	if cfg.Chat.SystemPrompt == "" {
+		cfg.Chat.SystemPrompt = defaultSystemPrompt
 	}
 	if cfg.Retrieval.TopK == 0 {
 		cfg.Retrieval.TopK = defaultTopK

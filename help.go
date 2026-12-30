@@ -38,7 +38,12 @@ Config: <dir>/.raggoconfig.yaml (optional; unknown keys are errors)
       overlap: 100                   # characters shared by neighbours
       match: ["**/*.md"]
   server:    {url: http://localhost:11434}   # Ollama API
-  chat:      {model: gemma3:latest}
+  chat:      
+    model: gemma3:latest
+    system_prompt: 'Answer using the provided context as your source of information.
+      Treat the context as source material for reasoning, analysis, and generating new content when requested, not merely as a collection of facts to retrieve.
+      Cite relevant snippets like [1], including file paths where available. Distinguish between information explicitly present in the context and your own inferences.
+      If the context is insufficient, explain the limitations rather than inventing information.'
   retrieval: {top_k: 5}              # chunks given to the chat model
 
   Defaults: omitted keys use the values shown above. With no file, or for
