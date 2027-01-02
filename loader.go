@@ -58,8 +58,8 @@ func LoadChunks(root string, cfg *Config, onFile func(done int)) ([]Chunk, LoadS
 			return nil
 		}
 		rel = filepath.ToSlash(rel)
-		if rel == evalFileName {
-			return nil // its questions would match themselves
+		if rel == evalFileName || rel == configFileName || rel == ignoreFileName {
+			return nil // raggo's own files: the eval's questions would match themselves, the rest is noise
 		}
 		if matcher != nil {
 			// The trailing slash lets "dir/" patterns match directories.

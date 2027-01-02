@@ -57,6 +57,7 @@ func TestLoadChunksWithoutIgnoreFile(t *testing.T) {
 func TestLoadChunksHonoursRaggoignore(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, ".raggoignore"), []byte("*.lock\nbuild/\n!build/keep.txt\n"))
+	writeFile(t, filepath.Join(root, configFileName), []byte("chunking: []\n"))
 	writeFile(t, filepath.Join(root, "a.go"), []byte("package a\n"))
 	writeFile(t, filepath.Join(root, "x.lock"), []byte("lock\n"))
 	writeFile(t, filepath.Join(root, "build", "out.txt"), []byte("out\n"))
@@ -68,8 +69,8 @@ func TestLoadChunksHonoursRaggoignore(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := chunkedFiles(chunks, root)
-	// .raggoignore itself is text, so it is ingested like any other file.
-	if !slices.Equal(got, []string{".raggoignore", "a.go"}) {
+	// raggo's own config and ignore files are never ingested.
+	if !slices.Equal(got, []string{"a.go"}) {
 		t.Fatalf("files = %v", got)
 	}
 	if !stats.HasIgnoreFile || stats.Ignored != 3 {
