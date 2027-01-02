@@ -34,6 +34,11 @@ func run(args []string) error {
 			evalPath = args[2]
 		}
 		return evalCommand(args[1], evalPath)
+	case "init":
+		if len(args) != 2 {
+			return fmt.Errorf("init needs exactly one directory")
+		}
+		return initCommand(args[1])
 	case "ingest":
 		if len(args) != 2 {
 			return fmt.Errorf("ingest needs exactly one directory")

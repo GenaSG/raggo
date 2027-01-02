@@ -1,16 +1,37 @@
 package main
 
+import (
+	"fmt"
+	"strings"
+)
+
+// helpText shows sampleConfig (init.go), so the help and "raggo init" share one example.
+var helpText = fmt.Sprintf(helpFormat, indent(sampleConfig, "  "))
+
+func indent(s, prefix string) string {
+	lines := strings.Split(strings.TrimRight(s, "\n"), "\n")
+	for i, l := range lines {
+		if l != "" {
+			lines[i] = prefix + l
+		}
+	}
+	return strings.Join(lines, "\n") + "\n"
+}
+
 const usage = `raggo - RAG over source code
 
 Usage:
+  raggo init <dir>               create sample .raggoconfig.yaml and .raggoignore in <dir>
   raggo ingest <dir>             index source files under <dir>
   raggo ask <dir> "<question>"   answer a question using the index found at or above <dir>
   raggo eval <dir> [file]        measure retrieval quality (no chat model needed)
   raggo help                     show how indexing and configuration work
 `
 
-const helpText = usage + `
+const helpFormat = usage + `
 How it works
+  init    writes commented sample .raggoconfig.yaml and .raggoignore into <dir>
+          to edit before the first ingest. Existing files are never overwritten.
   ingest  walks <dir>, splits each text file into chunks, turns every chunk
           into an embedding vector with Ollama and saves everything to
           <dir>/.raggo/index.json.
@@ -25,30 +46,9 @@ Files and ignoring
                  Always skipped: .git/ and .raggo/. Binary files are skipped.
                  Without this file everything non-binary is indexed.
 
-Config: <dir>/.raggoconfig.yaml (optional; unknown keys are errors)
-  embedding:
-    model: embeddinggemma:300m       # changing it requires re-ingest
-    max_tokens: 512                  # model context limit
-  chunking:                          # first matching rule wins
-    - strategy: ast                  # split along syntax tree (tree-sitter)
-      size: 1200                     # max characters per chunk
-      match: ["**/*.go", "**/*.c"]   # gitignore-style patterns
-    - strategy: text                 # split by paragraph, line, word
-      size: 800
-      overlap: 100                   # characters shared by neighbours
-      match: ["**/*.md"]
-  server:    {url: http://localhost:11434}   # Ollama API
-  chat:      
-    model: gemma3:latest
-    system_prompt: 'Answer using the provided context as your source of information.
-      Treat the context as source material for reasoning, analysis, and generating new content when requested, not merely as a collection of facts to retrieve.
-      Cite relevant snippets like [1], including file paths where available. Distinguish between information explicitly present in the context and your own inferences.
-      If the context is insufficient, explain the limitations rather than inventing information.'
-  retrieval: {top_k: 5, mode: auto}    # top_k chunks go to the chat model;
-                                       # mode: auto (default): hybrid (+BM25 keywords) if the
-                                       # question has 'quoted' terms or identifiers (foo_bar,
-                                       # fooBar, foo()), else vector; or force vector / hybrid
+Config: <dir>/.raggoconfig.yaml (optional; "raggo init <dir>" writes this sample)
 
+%s
   Defaults: omitted keys use the values shown above. With no file, or for
   files matching no rule, text chunks of 800 characters with 100 overlap.
   ast files that cannot be parsed fall back to text and are listed by ingest.
