@@ -185,6 +185,7 @@ func evalCommand(dir, evalPath string) error {
 	}{
 		{ModeVector, func(_ string, qv []float32, k int) []Result { return searcher.Vector(qv, k) }},
 		{ModeHybrid, func(q string, qv []float32, k int) []Result { return searcher.Hybrid(q, qv, k) }},
+		{ModeAuto, func(q string, qv []float32, k int) []Result { r, _ := searcher.Auto(q, qv, k); return r }},
 	}
 	var names []string
 	var reps []EvalReport

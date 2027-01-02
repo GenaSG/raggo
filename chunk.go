@@ -11,6 +11,28 @@ type Chunk struct {
 	StartLine int    `json:"start_line"` // 1-based, inclusive
 	EndLine   int    `json:"end_line"`   // 1-based, inclusive
 	Text      string `json:"text"`
+	// Symbols names the definitions this chunk overlaps, so that the tail of a
+	// long function still says which function it belongs to.
+	Symbols []string `json:"symbols,omitempty"`
+	// Section is the Markdown heading path where the chunk starts.
+	Section string `json:"section,omitempty"`
+}
+
+// EmbedText is what gets embedded and BM25-indexed: the chunk text preceded
+// by a header with its file, heading path and symbol names. The header gives
+// chunks that don't contain their function's name (continuations) something
+// to match.
+func (c Chunk) EmbedText() string {
+	var b strings.Builder
+	b.WriteString("File: " + c.File + "\n")
+	if c.Section != "" {
+		b.WriteString("Section: " + c.Section + "\n")
+	}
+	if len(c.Symbols) > 0 {
+		b.WriteString("Symbols: " + strings.Join(c.Symbols, ", ") + "\n")
+	}
+	b.WriteString(c.Text)
+	return b.String()
 }
 
 type span struct{ start, end int } // rune offsets, end exclusive

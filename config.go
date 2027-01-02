@@ -22,7 +22,7 @@ const (
 )
 
 const (
-	defaultEmbedModel = "nomic-embed-text-v2-moe"
+	defaultEmbedModel = "embeddinggemma:300m"
 	defaultMaxTokens  = 512
 	defaultSize       = 800
 	defaultOverlap    = 100
@@ -31,7 +31,7 @@ const (
 	defaultServerURL = "http://localhost:11434"
 	defaultChatModel = "gemma3:latest"
 	defaultTopK      = 5
-	defaultMode      = ModeHybrid
+	defaultMode      = ModeAuto
 
 	defaultSystemPrompt = `Answer using the provided context as your source of information.
 	Treat the context as source material for reasoning, analysis, and generating new content when requested, not merely as a collection of facts to retrieve.
@@ -40,6 +40,7 @@ const (
 
 	ModeVector = "vector"
 	ModeHybrid = "hybrid"
+	ModeAuto   = "auto"
 )
 
 type EmbeddingConfig struct {
@@ -59,7 +60,7 @@ type ChatConfig struct {
 
 type RetrievalConfig struct {
 	TopK int    `yaml:"top_k"`
-	Mode string `yaml:"mode"` // "vector" or "hybrid" (vector + BM25 keyword search)
+	Mode string `yaml:"mode"` // "vector", "hybrid" (vector + BM25) or "auto" (hybrid when the question has 'quoted' terms or identifiers)
 }
 
 // ChunkRule selects a chunking strategy for the files matching Match.
@@ -144,8 +145,8 @@ func (c *Config) prepare() error {
 	if c.Retrieval.TopK < 0 {
 		return errors.New("retrieval.top_k must be positive")
 	}
-	if c.Retrieval.Mode != ModeVector && c.Retrieval.Mode != ModeHybrid {
-		return fmt.Errorf("retrieval.mode must be %q or %q, got %q", ModeVector, ModeHybrid, c.Retrieval.Mode)
+	if c.Retrieval.Mode != ModeVector && c.Retrieval.Mode != ModeHybrid && c.Retrieval.Mode != ModeAuto {
+		return fmt.Errorf("retrieval.mode must be %q, %q or %q, got %q", ModeVector, ModeHybrid, ModeAuto, c.Retrieval.Mode)
 	}
 	c.Server.URL = strings.TrimRight(c.Server.URL, "/")
 	for i := range c.Chunking {

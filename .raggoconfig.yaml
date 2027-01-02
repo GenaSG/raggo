@@ -1,7 +1,9 @@
 embedding:
   #model: qwen3-embedding:4b   # changing it requires re-ingest
-  model: qwen3-embedding:8b   # changing it requires re-ingest
-  max_tokens: 512                  # model context limit
+  model: nomic-embed-text:v1.5
+  #model: qwen3-embedding:8b   # changing it requires re-ingest
+  #max_tokens: 512                  # model context limit
+  max_tokens: 2048
 chunking:                          # first matching rule wins
   - strategy: ast                  # split along syntax tree (tree-sitter)
     size: 1200                     # max characters per chunk

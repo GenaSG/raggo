@@ -179,7 +179,15 @@ func ask(dir, question string) error {
 	}
 	fmt.Println()
 	var hits []Result
-	if cur.Retrieval.Mode == ModeHybrid {
+	if cur.Retrieval.Mode == ModeAuto {
+		var kw bool
+		hits, kw = NewSearcher(store).Auto(question, qv[0], cur.Retrieval.TopK)
+		if kw {
+			fmt.Println("Using hybrid retrieval (auto)")
+		} else {
+			fmt.Println("Using vector retrieval (auto)")
+		}
+	} else if cur.Retrieval.Mode == ModeHybrid {
 		fmt.Println("Using hybrid retrieval")
 		hits = NewSearcher(store).Hybrid(question, qv[0], cur.Retrieval.TopK)
 	} else {

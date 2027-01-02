@@ -25,8 +25,8 @@ func TestChatStreams(t *testing.T) {
 
 func TestBuildPrompt(t *testing.T) {
 	hits := []Result{{Chunk: Chunk{File: "a.go", StartLine: 1, EndLine: 5, Text: "func A() {}"}}}
-	msgs := BuildPrompt("what is A?", hits)
-	if len(msgs) != 2 || msgs[0].Role != "system" {
+	msgs := BuildPrompt("what is A?", "be brief", hits)
+	if len(msgs) != 2 || msgs[0].Role != "system" || msgs[0].Content != "be brief" {
 		t.Fatalf("unexpected messages: %+v", msgs)
 	}
 	for _, want := range []string{"a.go:1-5", "func A() {}", "what is A?"} {

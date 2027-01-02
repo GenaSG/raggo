@@ -94,7 +94,7 @@ func NewBM25(chunks []Chunk) *BM25 {
 	b := &BM25{tf: make([]map[string]int, len(chunks)), length: make([]int, len(chunks)), df: map[string]int{}}
 	total := 0
 	for i, c := range chunks {
-		terms := tokenize(c.File + "\n" + c.Text)
+		terms := tokenize(c.EmbedText())
 		tf := map[string]int{}
 		for _, t := range terms {
 			tf[t]++
@@ -158,6 +158,20 @@ func (s *Searcher) Vector(qv []float32, k int) []Result { return s.store.Search(
 // Fusion, which needs no score normalisation. Chunks with no keyword match
 // are ranked by vector similarity alone. Result.Score is the fused score.
 func (s *Searcher) Hybrid(query string, qv []float32, k int) []Result {
+	return s.fuse(query, qv, k)
+}
+
+// Auto picks vector or hybrid search per query (see route). The bool reports
+// whether keyword search was used.
+func (s *Searcher) Auto(query string, qv []float32, k int) ([]Result, bool) {
+	bm, hybrid := route(query)
+	if !hybrid {
+		return s.Vector(qv, k), false
+	}
+	return s.fuse(bm, qv, k), true
+}
+
+func (s *Searcher) fuse(query string, qv []float32, k int) []Result {
 	n := len(s.store.Entries)
 	vec := make([]float64, n)
 	for i, e := range s.store.Entries {

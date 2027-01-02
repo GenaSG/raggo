@@ -125,7 +125,7 @@ func EmbedChunks(ctx context.Context, e Embedder, chunks []Chunk, batch int) ([]
 		group := chunks[i:min(i+batch, len(chunks))]
 		texts := make([]string, len(group))
 		for j, c := range group {
-			texts[j] = c.Text
+			texts[j] = c.EmbedText()
 		}
 		vecs, err := e.Embed(ctx, texts)
 		if err == nil {
@@ -148,7 +148,7 @@ func EmbedChunks(ctx context.Context, e Embedder, chunks []Chunk, batch int) ([]
 }
 
 func embedOne(ctx context.Context, e Embedder, c Chunk) ([]Chunk, [][]float32, int, error) {
-	vecs, err := e.Embed(ctx, []string{c.Text})
+	vecs, err := e.Embed(ctx, []string{c.EmbedText()})
 	if err == nil {
 		return []Chunk{c}, vecs, 0, nil
 	}
@@ -182,6 +182,8 @@ func splitChunk(c Chunk) []Chunk {
 	for i := range parts {
 		parts[i].StartLine += c.StartLine - 1
 		parts[i].EndLine += c.StartLine - 1
+		parts[i].Symbols = c.Symbols
+		parts[i].Section = c.Section
 	}
 	return parts
 }

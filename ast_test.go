@@ -93,6 +93,32 @@ func TestChunkASTDoesNotStrandSignatures(t *testing.T) {
 	}
 }
 
+func TestChunkASTOneDefinitionPerChunk(t *testing.T) {
+	src := "#include <a.h>\n#include <b.h>\n\n/* adds */\nint add(int a, int b)\n{\n\treturn a + b;\n}\n\n/* subtracts */\nint sub(int a, int b)\n{\n\treturn a - b;\n}\n"
+	chunks, err := ChunkAST("m.c", src, languages.C, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(chunks) != 3 {
+		t.Fatalf("got %d chunks, want includes + add + sub: %+v", len(chunks), chunks)
+	}
+	if !strings.HasPrefix(chunks[0].Text, "#include <a.h>") || !strings.Contains(chunks[0].Text, "<b.h>") {
+		t.Errorf("includes not grouped: %q", chunks[0].Text)
+	}
+	for i, want := range []struct{ prefix, sym string }{{"/* adds */", "add"}, {"/* subtracts */", "sub"}} {
+		c := chunks[i+1]
+		if !strings.HasPrefix(c.Text, want.prefix) || len(c.Symbols) != 1 || c.Symbols[0] != want.sym {
+			t.Errorf("chunk %d = %q symbols %v, want comment + %s alone", i+1, c.Text, c.Symbols, want.sym)
+		}
+	}
+	lines := strings.Split(src, "\n")
+	for _, c := range chunks {
+		if first := strings.Split(c.Text, "\n")[0]; lines[c.StartLine-1] != first {
+			t.Errorf("start line %d is %q, chunk starts with %q", c.StartLine, lines[c.StartLine-1], first)
+		}
+	}
+}
+
 func TestAstLanguage(t *testing.T) {
 	for _, tc := range []struct {
 		path string

@@ -27,7 +27,7 @@ Files and ignoring
 
 Config: <dir>/.raggoconfig.yaml (optional; unknown keys are errors)
   embedding:
-    model: nomic-embed-text-v2-moe   # changing it requires re-ingest
+    model: embeddinggemma:300m       # changing it requires re-ingest
     max_tokens: 512                  # model context limit
   chunking:                          # first matching rule wins
     - strategy: ast                  # split along syntax tree (tree-sitter)
@@ -44,7 +44,10 @@ Config: <dir>/.raggoconfig.yaml (optional; unknown keys are errors)
       Treat the context as source material for reasoning, analysis, and generating new content when requested, not merely as a collection of facts to retrieve.
       Cite relevant snippets like [1], including file paths where available. Distinguish between information explicitly present in the context and your own inferences.
       If the context is insufficient, explain the limitations rather than inventing information.'
-  retrieval: {top_k: 5}              # chunks given to the chat model
+  retrieval: {top_k: 5, mode: auto}    # top_k chunks go to the chat model;
+                                       # mode: auto (default): hybrid (+BM25 keywords) if the
+                                       # question has 'quoted' terms or identifiers (foo_bar,
+                                       # fooBar, foo()), else vector; or force vector / hybrid
 
   Defaults: omitted keys use the values shown above. With no file, or for
   files matching no rule, text chunks of 800 characters with 100 overlap.

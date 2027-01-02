@@ -87,7 +87,11 @@ func LoadChunks(root string, cfg *Config, onFile func(done int)) ([]Chunk, LoadS
 			return nil
 		}
 		stats.Files++
-		chunks = append(chunks, chunkFile(rel, string(data), cfg.RuleFor(rel), &stats)...)
+		fileChunks := chunkFile(rel, string(data), cfg.RuleFor(rel), &stats)
+		if isMarkdown(rel) {
+			addSections(string(data), fileChunks)
+		}
+		chunks = append(chunks, fileChunks...)
 		if onFile != nil {
 			onFile(stats.Files)
 		}

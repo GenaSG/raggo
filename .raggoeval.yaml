@@ -1,0 +1,63 @@
+questions:
+  - q: How can I replace the memory allocation functions used by the library?
+    expect:
+      - {file: cJSON.c, contains: "cJSON_InitHooks(cJSON_Hooks* hooks)"}
+  - q: How is a cJSON item and all of its children freed?
+    expect:
+      - {file: cJSON.c, contains: "cJSON_Delete(cJSON *item)"}
+  - q: How are numbers parsed from text?
+    expect:
+      - {file: cJSON.c, contains: "parse_number(cJSON * const item"}
+  - q: How are numbers converted to text when printing?
+    expect:
+      - {file: cJSON.c, contains: "print_number(const cJSON * const item"}
+  - q: How does the printer grow its output buffer when it runs out of space?
+    expect:
+      - {file: cJSON.c, contains: "ensure(printbuffer * const p"}
+  - q: How are JSON string escape sequences and UTF-16 surrogate pairs decoded?
+    expect:
+      - {file: cJSON.c, contains: "utf16_literal_to_utf8("}
+      - {file: cJSON.c, contains: "parse_string(cJSON * const item"}
+  - q: How are special characters escaped when printing a string?
+    expect:
+      - {file: cJSON.c, contains: "print_string_ptr(const unsigned char"}
+  - q: How does the parser skip whitespace and comments?
+    expect:
+      - {file: cJSON.c, contains: "buffer_skip_whitespace(parse_buffer"}
+  - q: How does parsing report where an error happened?
+    expect:
+      - {file: cJSON.c, contains: "cJSON_GetErrorPtr(void)"}
+      - {file: cJSON.c, contains: "cJSON_ParseWithLengthOpts("}
+  - q: How does the parser decide which kind of value comes next (object, array, string, number, literal)?
+    expect:
+      - {file: cJSON.c, contains: "parse_value(cJSON * const item, parse_buffer * const input_buffer)\n{"}
+  - q: How do I look up an object member by key, case sensitive or not?
+    expect:
+      - {file: cJSON.c, contains: "get_object_item(const cJSON * const object"}
+  - q: How do I add an item to an object?
+    expect:
+      - {file: cJSON.c, contains: "cJSON_AddItemToObject(cJSON *object"}
+  - q: How do I remove an element from an array by index without freeing it?
+    expect:
+      - {file: cJSON.c, contains: "cJSON_DetachItemFromArray(cJSON *array"}
+  - q: How do I insert an element at a position in an array?
+    expect:
+      - {file: cJSON.c, contains: "cJSON_InsertItemInArray(cJSON *array"}
+  - q: How do I create a string item that references existing memory instead of copying it?
+    expect:
+      - {file: cJSON.c, contains: "cJSON_CreateStringReference(const char *string)"}
+  - q: How do I make a deep copy of a JSON tree?
+    expect:
+      - {file: cJSON.c, contains: "cJSON_Duplicate(const cJSON *item"}
+  - q: How do I compare two JSON values for equality?
+    expect:
+      - {file: cJSON.c, contains: "cJSON_Compare(const cJSON * const a"}
+  - q: How do I strip whitespace and comments from a JSON string in place?
+    expect:
+      - {file: cJSON.c, contains: "cJSON_Minify(char *json)"}
+  - q: How do I check whether a value is a boolean true?
+    expect:
+      - {file: cJSON.c, contains: "cJSON_IsTrue(const cJSON * const item)"}
+  - q: How do I free memory returned by the library's print functions?
+    expect:
+      - {file: cJSON.c, contains: "cJSON_free(void *object)"}

@@ -7,7 +7,7 @@ import (
 
 func TestTokenize(t *testing.T) {
 	got := tokenize("How do I call cJSON_GetErrorPtr or parseHTTPRequest?")
-	for _, want := range []string{"cjson_geterrorptr", "cjson", "get", "error", "ptr", "parsehttprequest", "parse", "http", "request", "call"} {
+	for _, want := range []string{"cjson_geterrorptr", "json", "get", "error", "ptr", "parsehttprequest", "parse", "http", "request", "call"} {
 		if !slices.Contains(got, want) {
 			t.Errorf("missing %q in %v", want, got)
 		}
